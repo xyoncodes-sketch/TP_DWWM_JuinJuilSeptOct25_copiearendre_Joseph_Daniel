@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoRide - Covoiturage</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="container">
+        <nav class="navbar">
+            <ul>
+                <li><a href="#">Accueil</a></li>
+                <li><a href="#rides">Covoiturages</a></li>
+                <li id="navLogin"><a href="#" onclick="openAuthModal()">Connexion</a></li>
+                <li id="navUser" style="display:none;"><a href="#userSpace" onclick="showUserSpace()">Mon Espace (<span id="userCreditsDisplay"></span> crédits)</a></li>
+                <li id="navEmployee" style="display:none;"><a href="#employeeSpace" onclick="showEmployeeSpace()">Espace Employé</a></li>
+                <li id="navAdmin" style="display:none;"><a href="#adminSpace" onclick="showAdminSpace()">Administration</a></li>
+                <li id="navLogout" style="display:none;"><a href="#" onclick="logout()">Déconnexion</a></li>
+            </ul>
+        </nav>
+        <header>
+            <h1>EcoRide</h1>
+        </header>
+        
+        <section class="presentation">
+            <h2>Voyagez moins cher, voyagez vert</h2>
+            <p>EcoRide est la première plateforme de covoiturage 100% écologique. Rejoignez notre communauté pour réduire votre empreinte carbone.</p>
+            <div class="images-container">
+                <img src="https://via.placeholder.com/150/2e7d32/ffffff?text=Nature" alt="Nature">
+                <img src="https://via.placeholder.com/150/4caf50/ffffff?text=Covoiturage" alt="Covoiturage">
+            </div>
+        </section>
+        
+        <section class="search-section" id="rides">
+            <h3>Trouver un covoiturage</h3>
+            <form id="searchForm">
+                <input type="text" id="departureInput" placeholder="Départ (ex: Paris)" required>
+                <input type="text" id="arrivalInput" placeholder="Arrivée (ex: Lyon)" required>
+                <input type="date" id="dateInput" required>
+                <button type="submit">Rechercher</button>
+            </form>
+        </section>
+
+        <section id="filtersSection" class="filters-section" style="display: none;">
+            <h4>Filtrer les résultats</h4>
+            <div class="filters-container">
+                <label><input type="checkbox" id="filterEco"> Voyage Écologique</label>
+                <input type="number" id="filterPrice" placeholder="Prix max (€)">
+                <input type="number" id="filterDuration" placeholder="Durée max (min)">
+                <input type="number" id="filterRating" placeholder="Note min (0-5)" step="0.1" max="5">
+            </div>
+        </section>
+
+        <section class="ride-list">
+            <div id="messageContainer"></div>
+            <ul id="ridesContainer">
+                <!-- Les trajets seront injectés ici par JS -->
+            </ul>
+        </section>
+
+        <!-- Espace Utilisateur (US 8) -->
+        <section id="userSpace" class="user-space" style="display: none;">
+            <h2>Mon Espace Utilisateur</h2>
+            <div class="profile-config">
+                <h3>Configuration du profil</h3>
+                <form id="userProfileForm">
+                    <label>Je suis :</label>
+                    <select id="roleSelect">
+                        <option value="passager">Passager</option>
+                        <option value="chauffeur">Chauffeur</option>
+                        <option value="both">Les deux</option>
+                    </select>
+
+                    <div id="driverFields" style="display: none; margin-top: 15px; border-top: 1px solid #ddd; padding-top: 15px;">
+                        <h4>Informations Véhicule</h4>
+                        <input type="text" id="licensePlate" placeholder="Plaque d'immatriculation" required>
+                        <label>Date de 1ère immatriculation :</label>
+                        <input type="date" id="registrationDate" required>
+                        <input type="text" id="carBrand" placeholder="Marque" required>
+                        <input type="text" id="carModel" placeholder="Modèle" required>
+                        <input type="text" id="carColor" placeholder="Couleur" required>
+                        <input type="number" id="carSeats" placeholder="Nombre de places disponibles" required>
+                        
+                        <h4>Préférences</h4>
+                        <label><input type="checkbox" id="prefSmoking"> Fumeur accepté</label>
+                        <label><input type="checkbox" id="prefAnimals"> Animaux acceptés</label>
+                    </div>
+                    <button type="submit" style="margin-top: 15px;">Enregistrer les modifications</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- US 12: Espace Employé -->
+        <section id="employeeSpace" class="user-space" style="display: none;">
+            <h2>Espace Employé</h2>
+            
+            <h3>Avis à valider</h3>
+            <ul id="reviewsList"></ul>
+
+            <h3>Signalements / Incidents</h3>
+            <ul id="incidentsList"></ul>
+        </section>
+
+        <!-- US 13: Espace Administrateur -->
+        <section id="adminSpace" class="user-space" style="display: none;">
+            <h2>Espace Administrateur</h2>
+            
+            <div class="stats-container">
+                <h3>Statistiques de la plateforme</h3>
+                <p>Total Crédits Gagnés : <strong id="totalCreditsDisplay">0</strong></p>
+                <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+                    <div style="width: 400px;"><canvas id="ridesChart"></canvas></div>
+                    <div style="width: 400px;"><canvas id="creditsChart"></canvas></div>
+                </div>
+            </div>
+
+            <h3>Gestion des comptes</h3>
+            <div class="admin-actions">
+                <h4>Créer un compte Employé</h4>
+                <form id="createEmployeeForm">
+                    <input type="text" id="empPseudo" placeholder="Pseudo" required>
+                    <input type="email" id="empEmail" placeholder="Email" required>
+                    <input type="password" id="empPassword" placeholder="Mot de passe" required>
+                    <button type="submit">Créer</button>
+                </form>
+
+                <h4>Suspendre un compte</h4>
+                <input type="email" id="suspendEmail" placeholder="Email de l'utilisateur à suspendre">
+                <button onclick="suspendUser()" style="background-color: #d32f2f;">Suspendre</button>
+            </div>
+        </section>
+
+        <!-- Modale Détail -->
+        <div id="detailModal" class="modal">
+            <div class="modal-content">
+                <span class="close-modal">&times;</span>
+                <div id="modalBody"></div>
+            </div>
+        </div>
+
+        <!-- Modale Auth (Connexion/Inscription) -->
+        <div id="authModal" class="modal">
+            <div class="modal-content">
+                <span class="close-modal" onclick="closeAuthModal()">&times;</span>
+                <div id="authForms">
+                    <h3>Connexion</h3>
+                    <form id="loginForm">
+                        <input type="email" id="loginEmail" placeholder="Email" required>
+                        <input type="password" id="loginPassword" placeholder="Mot de passe" required>
+                        <button type="submit">Se connecter</button>
+                    </form>
+                    <hr>
+                    <h3>Inscription (20 crédits offerts !)</h3>
+                    <form id="registerForm">
+                        <input type="text" id="regPseudo" placeholder="Pseudo" required>
+                        <input type="email" id="regEmail" placeholder="Email" required>
+                        <input type="password" id="regPassword" placeholder="Mot de passe (min 8 car.)" required>
+                        <button type="submit" style="background-color: #2e7d32;">Créer un compte</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>Contact : <a href="mailto:contact@ecoride.fr">contact@ecoride.fr</a></p>
+            <p><a href="#">Mentions légales</a></p>
+        </footer>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>
